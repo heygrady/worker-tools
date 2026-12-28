@@ -1,7 +1,7 @@
 import type {
+  CreateWorkerOptions,
   WorkerContextEventType,
   WorkerContextLike,
-  WorkerEngineOptions,
   WorkerEventType,
   WorkerLike,
   WorkerScriptUrl,
@@ -16,16 +16,13 @@ export {
   type WorkerMessageEvent,
   type WorkerMessageEventLike,
 } from "./events.ts";
-export { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
 export {
-  isWorkerLifecycleMessage,
+  type CreateWorkerOptions,
   unwrapMessageEvent,
   type WorkerContextEventType,
   type WorkerContextLike,
-  type WorkerEngineOptions,
   type WorkerEventType,
   type WorkerFactory,
-  type WorkerLifecycleMessage,
   type WorkerLike,
   type WorkerScriptUrl,
   type WorkerTransferable,
@@ -68,7 +65,7 @@ export class BrowserWorker implements WorkerLike {
   private readonly worker: BrowserWorkerInstance;
   private readonly objectUrl: string | undefined;
 
-  constructor(url: WorkerScriptUrl, options: WorkerEngineOptions = {}, objectUrl?: string) {
+  constructor(url: WorkerScriptUrl, options: CreateWorkerOptions = {}, objectUrl?: string) {
     if (browserGlobal.Worker === undefined) {
       throw new Error("Web Worker is not available in this runtime.");
     }
@@ -102,7 +99,7 @@ export class BrowserWorker implements WorkerLike {
 
 export { BrowserWorker as CrossPlatformWorker, BrowserWorker as Worker };
 
-export function createWorker(url: WorkerScriptUrl, options?: WorkerEngineOptions): WorkerLike {
+export function createWorker(url: WorkerScriptUrl, options?: CreateWorkerOptions): WorkerLike {
   return new BrowserWorker(url, options);
 }
 
@@ -110,7 +107,7 @@ export function createWorker(url: WorkerScriptUrl, options?: WorkerEngineOptions
  * Create a browser Web Worker from an inline JavaScript source string using a Blob URL.
  * The Blob URL is automatically revoked when `terminate()` is called.
  */
-export function createInlineWorker(code: string, options?: WorkerEngineOptions): WorkerLike {
+export function createInlineWorker(code: string, options?: CreateWorkerOptions): WorkerLike {
   const blob = new Blob([code], { type: "text/javascript" });
   const objectUrl = URL.createObjectURL(blob);
   return new BrowserWorker(objectUrl, options, objectUrl);

@@ -8,7 +8,6 @@ import {
   NodeCompatWorker,
   unwrapMessageEvent,
   Worker,
-  WORKER_READY,
 } from "../src/node.ts";
 
 describe("node adapter", () => {
@@ -23,7 +22,7 @@ describe("node adapter", () => {
   it("spawns a real inline Node worker_threads worker and exchanges CompatMessageEvent", async () => {
     const workerCode = `
       const { parentPort } = require("node:worker_threads");
-      parentPort.postMessage({ type: "${WORKER_READY}", payload: null });
+      parentPort.postMessage({ type: "ready", payload: null });
       parentPort.on("message", (msg) => {
         if (msg && msg.type === "ping") {
           parentPort.postMessage({ type: "pong", payload: msg.payload * 2 });
@@ -41,12 +40,7 @@ describe("node adapter", () => {
       worker.addEventListener("message", (event) => {
         const data = unwrapMessageEvent(event);
         messages.push(data);
-        if (
-          data !== null &&
-          typeof data === "object" &&
-          "type" in data &&
-          data.type === WORKER_READY
-        ) {
+        if (data !== null && typeof data === "object" && "type" in data && data.type === "ready") {
           worker.postMessage({ type: "ping", payload: 21 });
         } else if (
           data !== null &&
@@ -59,7 +53,7 @@ describe("node adapter", () => {
       });
     });
 
-    expect(messages).toContainEqual({ type: WORKER_READY, payload: null });
+    expect(messages).toContainEqual({ type: "ready", payload: null });
     expect(messages).toContainEqual({ type: "pong", payload: 42 });
     await worker.terminate();
   });

@@ -5,9 +5,9 @@ import { Worker as NodeWorker, parentPort } from "node:worker_threads";
 
 import { CompatErrorEvent, CompatMessageEvent } from "./events.ts";
 import type {
+  CreateWorkerOptions,
   WorkerContextEventType,
   WorkerContextLike,
-  WorkerEngineOptions,
   WorkerEventType,
   WorkerLike,
   WorkerScriptUrl,
@@ -25,16 +25,13 @@ export {
   type WorkerMessageEvent,
   type WorkerMessageEventLike,
 } from "./events.ts";
-export { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
 export {
-  isWorkerLifecycleMessage,
+  type CreateWorkerOptions,
   unwrapMessageEvent,
   type WorkerContextEventType,
   type WorkerContextLike,
-  type WorkerEngineOptions,
   type WorkerEventType,
   type WorkerFactory,
-  type WorkerLifecycleMessage,
   type WorkerLike,
   type WorkerScriptUrl,
   type WorkerTransferable,
@@ -51,7 +48,7 @@ export class NodeCompatWorker implements WorkerLike {
   private readonly listeners = new WeakMap<(event: unknown) => void, (message: unknown) => void>();
   private isTerminated = false;
 
-  constructor(url: WorkerScriptUrl, options: WorkerEngineOptions = {}) {
+  constructor(url: WorkerScriptUrl, options: CreateWorkerOptions = {}) {
     const filename = options.eval === true ? url : normalizeNodeWorkerUrl(url);
     this.worker = new NodeWorker(filename, {
       eval: options.eval,
@@ -103,14 +100,14 @@ export class NodeCompatWorker implements WorkerLike {
 
 export { NodeCompatWorker as CrossPlatformWorker, NodeCompatWorker as Worker };
 
-export function createWorker(url: WorkerScriptUrl, options?: WorkerEngineOptions): WorkerLike {
+export function createWorker(url: WorkerScriptUrl, options?: CreateWorkerOptions): WorkerLike {
   return new NodeCompatWorker(url, options);
 }
 
 /**
  * Create a Node `worker_threads` Worker from an inline JavaScript source string (`eval: true`).
  */
-export function createInlineWorker(code: string, options?: WorkerEngineOptions): WorkerLike {
+export function createInlineWorker(code: string, options?: CreateWorkerOptions): WorkerLike {
   return new NodeCompatWorker(code, { ...options, eval: true });
 }
 

@@ -5,22 +5,20 @@ Zero-dependency cross-platform interface contract and runtime shim for browser W
 
 ## Exports
 
-- **Types:** `WorkerLike`, `WorkerContextLike`, `WorkerFactory`, `WorkerEngineOptions`,
+- **Types:** `WorkerLike`, `WorkerContextLike`, `WorkerFactory`, `CreateWorkerOptions`,
   `WorkerScriptUrl`, `WorkerEventType`, `WorkerContextEventType`, `WorkerTransferable`,
-  `WorkerMessageEvent`, `WorkerErrorEvent`, `WorkerMessageEventLike`, `WorkerErrorEventLike`,
-  `WorkerLifecycleMessage`.
-- **Events & protocol constants:** `CompatMessageEvent`, `CompatErrorEvent`, `WORKER_READY`,
-  `WORKER_ERROR`, `isWorkerLifecycleMessage`, `unwrapMessageEvent`.
+  `WorkerMessageEvent`, `WorkerErrorEvent`, `WorkerMessageEventLike`, `WorkerErrorEventLike`.
+- **Events & helpers:** `CompatMessageEvent`, `CompatErrorEvent`, `unwrapMessageEvent`.
 - **Runtime adapters:** `CrossPlatformWorker` / `Worker`, `createWorker`, `createInlineWorker`,
   `workerContext`, `hardwareConcurrency`, `getHardwareConcurrency`.
 
 ## Usage
 
 ```ts
-import { createWorker, hardwareConcurrency, WORKER_READY } from "@heygrady/worker-shim";
+import { createWorker, hardwareConcurrency } from "@heygrady/worker-shim";
 
 const worker = createWorker(new URL("./my.worker.js", import.meta.url));
 worker.addEventListener("message", (event) => {
-  console.log(event, hardwareConcurrency, WORKER_READY);
+  console.log(event, hardwareConcurrency);
 });
 ```

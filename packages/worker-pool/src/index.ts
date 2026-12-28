@@ -1,6 +1,6 @@
 export type {
+  CreateWorkerOptions,
   WorkerContextLike,
-  WorkerEngineOptions,
   WorkerFactory,
   WorkerLike,
   WorkerScriptUrl,
@@ -12,12 +12,10 @@ export {
   serializeError,
   type SerializedError,
   WorkerCallAbortedError,
-  WorkerCallTimeoutError,
   WorkerClosedError,
   WorkerFailedError,
   WorkerPoolError,
   WorkerPostMessageError,
-  WorkerProtocolError,
   WorkerStartupTimeoutError,
 } from "./errors.ts";
 export { WorkerPool } from "./pool.ts";
@@ -29,3 +27,9 @@ export {
   type WorkerPoolOptions,
   type WorkerState,
 } from "./poolSupport.ts";
+export {
+  isWorkerLifecycleMessage,
+  WORKER_ERROR,
+  WORKER_READY,
+  type WorkerLifecycleMessage,
+} from "./protocol.ts";

@@ -28,13 +28,6 @@ export class WorkerStartupTimeoutError extends WorkerPoolError {
   }
 }
 
-export class WorkerCallTimeoutError extends WorkerPoolError {
-  constructor(timeoutMs: number) {
-    super(`Worker call timed out after ${String(timeoutMs)}ms`, "WORKER_CALL_TIMEOUT");
-    this.name = "WorkerCallTimeoutError";
-  }
-}
-
 export class WorkerCallAbortedError extends WorkerPoolError {
   constructor(reason?: unknown) {
     super("Worker call was aborted", "WORKER_CALL_ABORTED", {
@@ -62,13 +55,6 @@ export class WorkerPostMessageError extends WorkerPoolError {
   constructor(cause: unknown) {
     super("Unable to post message to worker", "WORKER_POST_MESSAGE", { cause });
     this.name = "WorkerPostMessageError";
-  }
-}
-
-export class WorkerProtocolError extends WorkerPoolError {
-  constructor(message: string) {
-    super(message, "WORKER_PROTOCOL_ERROR");
-    this.name = "WorkerProtocolError";
   }
 }
 

@@ -1,7 +1,6 @@
 import {
   type TerminateOptions,
   WorkerCallAbortedError,
-  WorkerCallTimeoutError,
   WorkerClosedError,
   WorkerFailedError,
   type WorkerPool,
@@ -10,6 +9,7 @@ import {
 import type { WorkerLike, WorkerTransferable } from "@heygrady/worker-shim";
 
 import { CallManager } from "./callManager.ts";
+import { WorkerCallTimeoutError } from "./errors.ts";
 import { createChunks, dispatchClientIncoming, type WorkerRpcOptions } from "./rpcSupport.ts";
 import { unwrapMapItem } from "./transfer.ts";
 import {

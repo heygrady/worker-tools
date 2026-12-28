@@ -4,14 +4,19 @@ import { fileURLToPath } from "node:url";
 
 import {
   WorkerCallAbortedError,
-  WorkerCallTimeoutError,
   WorkerClosedError,
   WorkerFailedError,
   WorkerPool,
 } from "@heygrady/worker-pool";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createRpcClient, serveWorker, type TransferEnvelope, withTransfer } from "../src/index.ts";
+import {
+  createRpcClient,
+  serveWorker,
+  type TransferEnvelope,
+  withTransfer,
+  WorkerCallTimeoutError,
+} from "../src/index.ts";
 import { createChannelWorker } from "./channelWorker.ts";
 
 const SRC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src");

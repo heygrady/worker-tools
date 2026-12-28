@@ -5,25 +5,21 @@ import {
   errorFromEvent,
   serializeError,
   WorkerCallAbortedError,
-  WorkerCallTimeoutError,
   WorkerClosedError,
   WorkerFailedError,
   WorkerPoolError,
   WorkerPostMessageError,
-  WorkerProtocolError,
   WorkerStartupTimeoutError,
 } from "../src/errors.ts";
 
 describe("errors", () => {
   it("constructs structured WorkerPoolError subclasses with codes", () => {
     expect(new WorkerStartupTimeoutError(500).code).toBe("WORKER_STARTUP_TIMEOUT");
-    expect(new WorkerCallTimeoutError(250).code).toBe("WORKER_CALL_TIMEOUT");
     expect(new WorkerCallAbortedError("stop").code).toBe("WORKER_CALL_ABORTED");
     expect(new WorkerClosedError().code).toBe("WORKER_CLOSED");
     expect(new WorkerFailedError("boom").code).toBe("WORKER_FAILED");
     expect(new WorkerPostMessageError(new TypeError("bad")).code).toBe("WORKER_POST_MESSAGE");
-    expect(new WorkerProtocolError("bad msg").code).toBe("WORKER_PROTOCOL_ERROR");
-    expect(new WorkerProtocolError("x")).toBeInstanceOf(WorkerPoolError);
+    expect(new WorkerFailedError("x")).toBeInstanceOf(WorkerPoolError);
   });
 
   it("round-trips name, message, stack, code, cause, and custom fields", () => {

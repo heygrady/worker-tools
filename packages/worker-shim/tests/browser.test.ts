@@ -13,11 +13,8 @@ import {
   CrossPlatformWorker,
   getHardwareConcurrency,
   hardwareConcurrency,
-  isWorkerLifecycleMessage,
   unwrapMessageEvent,
   Worker,
-  WORKER_ERROR,
-  WORKER_READY,
 } from "../src/browser.ts";
 
 const SRC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
@@ -53,18 +50,14 @@ describe("browser entrypoint", () => {
     expect(indexImports.filter((s) => s.startsWith("node:"))).toEqual([]);
   });
 
-  it("exposes positive hardwareConcurrency, aliases, events, and protocol constants", () => {
+  it("exposes positive hardwareConcurrency, aliases, and compat events", () => {
     expect(hardwareConcurrency).toBeGreaterThanOrEqual(1);
     expect(getHardwareConcurrency()).toBe(hardwareConcurrency);
     expect(CrossPlatformWorker).toBe(BrowserWorker);
     expect(Worker).toBe(BrowserWorker);
-    expect(WORKER_READY).toBe("__WORKER_READY__");
-    expect(WORKER_ERROR).toBe("__WORKER_ERROR__");
 
-    const msg = new CompatMessageEvent({ type: WORKER_READY });
-    expect(unwrapMessageEvent(msg)).toEqual({ type: WORKER_READY });
-    expect(isWorkerLifecycleMessage(msg.data)).toBe(true);
-    expect(isWorkerLifecycleMessage(null)).toBe(false);
+    const msg = new CompatMessageEvent({ type: "ping" });
+    expect(unwrapMessageEvent(msg)).toEqual({ type: "ping" });
 
     const err = new CompatErrorEvent(new Error("boom"));
     expect(err.type).toBe("error");

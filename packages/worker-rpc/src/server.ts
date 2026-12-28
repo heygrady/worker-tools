@@ -1,20 +1,20 @@
 import {
   errorFromEvent,
   serializeError,
+  WORKER_ERROR,
+  WORKER_READY,
   WorkerClosedError,
   WorkerPostMessageError,
-  WorkerProtocolError,
 } from "@heygrady/worker-pool";
 import {
   unwrapMessageEvent,
-  WORKER_ERROR,
-  WORKER_READY,
   type WorkerContextLike,
   workerContext as defaultWorkerContext,
   type WorkerTransferable,
 } from "@heygrady/worker-shim";
 
 import { CallManager } from "./callManager.ts";
+import { WorkerProtocolError } from "./errors.ts";
 import { postErrorReply } from "./rpcSupport.ts";
 import { unwrapTransfer, withTransfer } from "./transfer.ts";
 import {

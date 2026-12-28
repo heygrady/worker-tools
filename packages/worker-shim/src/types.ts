@@ -5,7 +5,7 @@ export type WorkerScriptUrl = string | URL;
 
 export type WorkerTransferable = object;
 
-export interface WorkerEngineOptions {
+export interface CreateWorkerOptions {
   name?: string;
   type?: "classic" | "module";
   credentials?: "omit" | "same-origin" | "include";
@@ -28,22 +28,7 @@ export interface WorkerContextLike {
   close?(): void;
 }
 
-export type WorkerFactory = (url: WorkerScriptUrl, options?: WorkerEngineOptions) => WorkerLike;
-
-export interface WorkerLifecycleMessage {
-  type: string;
-  payload?: unknown;
-  error?: boolean;
-}
-
-export function isWorkerLifecycleMessage(value: unknown): value is WorkerLifecycleMessage {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    "type" in value &&
-    typeof (value as { type: unknown }).type === "string"
-  );
-}
+export type WorkerFactory = (url: WorkerScriptUrl, options?: CreateWorkerOptions) => WorkerLike;
 
 export function unwrapMessageEvent(event: unknown): unknown {
   if (event !== null && typeof event === "object" && "data" in event) {

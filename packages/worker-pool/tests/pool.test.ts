@@ -1,13 +1,13 @@
 import {
   CompatErrorEvent,
   CompatMessageEvent,
-  WORKER_READY,
   type WorkerEventType,
   type WorkerLike,
 } from "@heygrady/worker-shim";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  WORKER_READY,
   WorkerCallAbortedError,
   WorkerClosedError,
   WorkerFailedError,

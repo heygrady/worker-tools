@@ -1,5 +1,6 @@
 export { CallManager, type ManagedCall } from "./callManager.ts";
 export { createRpcClient, WorkerRpc } from "./client.ts";
+export { WorkerCallTimeoutError, WorkerProtocolError } from "./errors.ts";
 export { type WorkerRpcOptions } from "./rpcSupport.ts";
 export { serveWorker, WorkerRpcServer, type WorkerRpcServerOptions } from "./server.ts";
 export {

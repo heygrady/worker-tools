@@ -1,10 +1,6 @@
-import {
-  deserializeError,
-  WorkerCallAbortedError,
-  WorkerCallTimeoutError,
-  WorkerClosedError,
-} from "@heygrady/worker-pool";
+import { deserializeError, WorkerCallAbortedError, WorkerClosedError } from "@heygrady/worker-pool";
 
+import { WorkerCallTimeoutError } from "./errors.ts";
 import type { RpcCallOptions, RpcMessage } from "./types.ts";
 
 interface PendingCall {

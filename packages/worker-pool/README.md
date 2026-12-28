@@ -5,14 +5,14 @@ and zero `node:*` imports.
 
 ## Features
 
-- Managed `WorkerPool` with `WORKER_READY` handshake, startup timeout, crash quarantine, fair
+- Managed `WorkerPool` with `WORKER_READY` / `WORKER_ERROR` lifecycle protocol
+  (`isWorkerLifecycleMessage`, `WorkerLifecycleMessage`), startup timeout, crash quarantine, fair
   owner-based waiter scheduling, `AbortSignal`, and `drain` / `cancel` shutdown.
 - Structured error hierarchy (`WorkerPoolError`, `WorkerStartupTimeoutError`,
-  `WorkerCallTimeoutError`, `WorkerCallAbortedError`, `WorkerClosedError`, `WorkerFailedError`,
-  `WorkerPostMessageError`, `WorkerProtocolError`) with `serializeError` / `deserializeError` /
-  `errorFromEvent`.
+  `WorkerCallAbortedError`, `WorkerClosedError`, `WorkerFailedError`, `WorkerPostMessageError`) with
+  `serializeError` / `deserializeError` / `errorFromEvent`.
 - Re-exports core shim types (`WorkerLike`, `WorkerContextLike`, `WorkerFactory`,
-  `WorkerEngineOptions`, `WorkerScriptUrl`, `WorkerTransferable`) as type-only convenience exports.
+  `CreateWorkerOptions`, `WorkerScriptUrl`, `WorkerTransferable`) as type-only convenience exports.
 
 ## Usage
 

@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createInlineWorker, WORKER_READY } from "@heygrady/worker-shim/node";
+import { createInlineWorker } from "@heygrady/worker-shim/node";
 import { describe, expect, it } from "vite-plus/test";
 
-import { WorkerPool } from "../src/index.ts";
+import { WORKER_READY, WorkerPool } from "../src/index.ts";
 
 const SRC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 

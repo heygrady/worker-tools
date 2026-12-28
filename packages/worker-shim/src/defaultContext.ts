@@ -1,7 +1,7 @@
 import type {
+  CreateWorkerOptions,
   WorkerContextEventType,
   WorkerContextLike,
-  WorkerEngineOptions,
   WorkerEventType,
   WorkerLike,
   WorkerScriptUrl,
@@ -45,7 +45,7 @@ export class CrossPlatformWorker implements WorkerLike {
   private readonly worker: DefaultWorkerInstance;
   private readonly objectUrl: string | undefined;
 
-  constructor(url: WorkerScriptUrl, options: WorkerEngineOptions = {}, objectUrl?: string) {
+  constructor(url: WorkerScriptUrl, options: CreateWorkerOptions = {}, objectUrl?: string) {
     if (defaultGlobal.Worker === undefined) {
       throw new Error(
         "Use @heygrady/worker-shim/node or @heygrady/worker-shim/browser in this runtime.",
@@ -81,11 +81,11 @@ export class CrossPlatformWorker implements WorkerLike {
 
 export { CrossPlatformWorker as Worker };
 
-export function createWorker(url: WorkerScriptUrl, options?: WorkerEngineOptions): WorkerLike {
+export function createWorker(url: WorkerScriptUrl, options?: CreateWorkerOptions): WorkerLike {
   return new CrossPlatformWorker(url, options);
 }
 
-export function createInlineWorker(code: string, options?: WorkerEngineOptions): WorkerLike {
+export function createInlineWorker(code: string, options?: CreateWorkerOptions): WorkerLike {
   if (
     defaultGlobal.Worker === undefined ||
     typeof Blob === "undefined" ||

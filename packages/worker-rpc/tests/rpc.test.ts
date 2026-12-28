@@ -1,4 +1,4 @@
-import { WorkerPool, WorkerProtocolError } from "@heygrady/worker-pool";
+import { WorkerPool } from "@heygrady/worker-pool";
 import { createInlineWorker } from "@heygrady/worker-shim/node";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -9,6 +9,7 @@ import {
   type TransferEnvelope,
   unwrapTransfer,
   withTransfer,
+  WorkerProtocolError,
 } from "../src/index.ts";
 import { createChannelWorker } from "./channelWorker.ts";
 
