@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/worker-shim",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Cross-platform browser Web Worker and Node worker_threads interface contract and runtime shim",
   "license": "MIT",
   "repository": {
