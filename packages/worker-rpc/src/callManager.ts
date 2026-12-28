@@ -9,6 +9,7 @@ import type { RpcCallOptions, RpcMessage } from "./types.ts";
 
 interface PendingCall {
   owner: object | undefined;
+  channel: string | undefined;
   resolve: (value: unknown) => void;
   reject: (reason: unknown) => void;
   timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -106,6 +107,7 @@ export class CallManager {
 
     this.pendingCalls.set(callId, {
       owner,
+      channel: message.meta?.channel,
       resolve: resolvePromise as (value: unknown) => void,
       reject: rejectPromise,
       timeoutId,
@@ -166,6 +168,10 @@ export class CallManager {
     const meta = message.meta;
     const callId = meta?.callId;
     if (meta?.isResponse !== true || callId === undefined || callId.length === 0) {
+      return false;
+    }
+    const pending = this.pendingCalls.get(callId);
+    if (pending === undefined || pending.channel !== meta.channel) {
       return false;
     }
     if (message.error === true) {

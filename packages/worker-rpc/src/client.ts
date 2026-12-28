@@ -1,5 +1,4 @@
 import {
-  serializeError,
   type TerminateOptions,
   WorkerCallAbortedError,
   WorkerCallTimeoutError,
@@ -8,12 +7,12 @@ import {
   type WorkerLike,
   type WorkerPool,
   WorkerPostMessageError,
-  WorkerProtocolError,
   type WorkerTransferable,
 } from "@heygrady/worker-pool";
 
 import { CallManager } from "./callManager.ts";
-import { unwrapMapItem, unwrapTransfer } from "./transfer.ts";
+import { createChunks, dispatchClientIncoming, type WorkerRpcOptions } from "./rpcSupport.ts";
+import { unwrapMapItem } from "./transfer.ts";
 import {
   CLOSE_CHANNEL,
   isRpcMessage,
@@ -31,44 +30,7 @@ import {
   toChannel,
 } from "./types.ts";
 
-export interface WorkerRpcOptions {
-  /** Explicit channel name for multiplexing. Auto-generated when omitted. */
-  channel?: string;
-  /** Default timeout in milliseconds for every call. No limit when omitted. */
-  callTimeoutMs?: number;
-  /** Hook for errors thrown by async incoming message handlers. */
-  onUnhandledError?: (error: unknown) => void;
-}
-
 let nextChannelId = 0;
-
-function createChunks<T>(items: ReadonlyArray<T>, chunkCount: number): T[][] {
-  const count = Math.max(1, Math.min(chunkCount, items.length));
-  const chunks: T[][] = [];
-  const chunkSize = Math.ceil(items.length / count);
-  for (let start = 0; start < items.length; start += chunkSize) {
-    chunks.push(items.slice(start, start + chunkSize));
-  }
-  return chunks;
-}
-
-function postErrorReply(worker: WorkerLike, meta: RpcMessage["meta"], error: unknown): void {
-  const serialized = serializeError(error);
-  const send = (payload: unknown) => {
-    worker.postMessage({
-      type: "RESPONSE_ERROR",
-      payload,
-      error: true,
-      meta: { ...meta, isResponse: true },
-    });
-  };
-  try {
-    send(serialized);
-  } catch {
-    const { name, message, stack } = serialized;
-    send({ name, message, ...(stack !== undefined ? { stack } : {}) });
-  }
-}
 
 /**
  * Typed RPC client over a `WorkerPool`. Multiple clients can safely share one pool using
@@ -145,16 +107,16 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
     payload: RpcRequest<TApi, K>,
     options?: RpcCallOptions,
   ): Promise<RpcResponse<TApi, K>> {
-    this.throwIfClosed();
-    const work = this.callFreeWorker(type, payload, options);
-    return await new Promise<RpcResponse<TApi, K>>((resolve, reject) => {
-      this.activeCalls.set(work, reject);
-      void work
-        .then((value) => resolve(value as RpcResponse<TApi, K>), reject)
-        .finally(() => {
-          this.activeCalls.delete(work);
-        });
-    });
+    return await this.callRaw<RpcResponse<TApi, K>>(type, payload, options);
+  }
+
+  public async callOnWorker<K extends keyof TApi & string>(
+    worker: WorkerLike,
+    type: K,
+    payload: RpcRequest<TApi, K>,
+    options?: RpcCallOptions,
+  ): Promise<RpcResponse<TApi, K>> {
+    return (await this.callOnWorkerRaw(worker, type, payload, options)) as RpcResponse<TApi, K>;
   }
 
   /**
@@ -218,14 +180,29 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
   ): Promise<Array<RpcResponse<TApi, K>>> {
     await this.pool.ready();
     this.throwIfClosed();
+    if (options?.signal?.aborted === true) {
+      throw new WorkerCallAbortedError(options.signal.reason);
+    }
     const workers = this.pool.getWorkers();
     const busyWorker = workers.find((worker) => this.pool.getWorkerState(worker) !== "idle");
     if (busyWorker !== undefined) {
       throw new WorkerFailedError("Broadcast requires every worker to be idle");
     }
+    for (const worker of workers) {
+      this.pool.reserve(worker);
+    }
     return await Promise.all(
       workers.map(async (worker) => {
-        return (await this.callOnWorker(worker, type, payload, options)) as RpcResponse<TApi, K>;
+        try {
+          return (await this.callOnWorkerRaw(worker, type, payload, options)) as RpcResponse<
+            TApi,
+            K
+          >;
+        } finally {
+          if (this.pool.getWorkerState(worker) === "busy") {
+            this.pool.release(worker);
+          }
+        }
       }),
     );
   }
@@ -263,8 +240,8 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
   }
 
   /**
-   * Stop using the shared pool, fail active calls immediately, and notify initialized workers to
-   * clean up this client's channel state. Leaves the pool alive for other clients.
+   * Stop using the shared pool, fail active calls immediately, and notify every active worker in
+   * the pool to clean up this client's channel state. Leaves the pool alive for other clients.
    */
   public leave(error: Error = new WorkerClosedError("RPC client left the pool")): void {
     if (this.closed) {
@@ -272,11 +249,13 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
     }
     this.closed = true;
     this.incomingHandlers.clear();
+    const inFlight = [...this.activeCalls.keys()];
     for (const reject of this.activeCalls.values()) {
       reject(error);
     }
-    for (const worker of this.startedWorkers.keys()) {
-      if (this.pool.getWorkerState(worker) !== "closed") {
+    for (const worker of this.pool.getWorkers()) {
+      const state = this.pool.getWorkerState(worker);
+      if (state === "starting" || state === "idle" || state === "busy") {
         try {
           this.postMessage(worker, toChannel({ type: CLOSE_CHANNEL, payload: null }, this.channel));
         } catch {
@@ -284,9 +263,13 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
         }
       }
     }
-    void Promise.allSettled(this.activeCalls.keys()).then(() => {
+    if (inFlight.length === 0) {
       this.close(error);
-    });
+    } else {
+      void Promise.allSettled(inFlight).then(() => {
+        this.close(error);
+      });
+    }
   }
 
   public async terminate(options?: TerminateOptions): Promise<void> {
@@ -325,12 +308,12 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
       if (init !== undefined) {
         let initPromise = this.startedWorkers.get(worker);
         if (initPromise === undefined) {
-          initPromise = this.callOnWorker(worker, init.type, init.payload);
+          initPromise = this.callOnWorkerRaw(worker, init.type, init.payload);
           this.startedWorkers.set(worker, initPromise);
         }
         await initPromise;
       }
-      return await this.callOnWorker(worker, type, payload, options);
+      return await this.callOnWorkerRaw(worker, type, payload, options);
     } finally {
       if (this.pool.getWorkerState(worker) === "busy") {
         this.pool.release(worker);
@@ -338,7 +321,7 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
     }
   }
 
-  private async callOnWorker(
+  private async callOnWorkerRaw(
     worker: WorkerLike,
     type: string,
     payload: unknown,
@@ -359,7 +342,7 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
 
     try {
       const { messageWithId, promise, callId } = this.callManager.createCall<unknown>(
-        { type, payload },
+        toChannel({ type, payload }, this.channel),
         options,
         worker,
       );
@@ -368,11 +351,10 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
       }
 
       try {
-        this.postMessage(worker, toChannel(messageWithId, this.channel), options?.transfer);
+        this.postMessage(worker, messageWithId, options?.transfer);
       } catch (cause) {
         const error = new WorkerPostMessageError(cause);
         this.callManager.rejectCall(callId, error);
-        this.pool.quarantine(worker, error);
       }
 
       try {
@@ -405,57 +387,13 @@ export class WorkerRpc<TApi extends RpcApiBase = RpcApiBase> {
     if (this.callManager.handleResponse(incoming)) {
       return;
     }
-
     const handlers = this.incomingHandlers.get(incoming.type);
-    const callId = incoming.meta?.callId;
-    const context = this.createHandlerContext(worker);
-
-    if (callId !== undefined) {
-      if (handlers === undefined || handlers.size !== 1) {
-        const count = handlers?.size ?? 0;
-        postErrorReply(
-          worker,
-          incoming.meta,
-          new WorkerProtocolError(
-            count === 0
-              ? `No main-thread handler registered for "${incoming.type}"`
-              : `Expected exactly one main-thread handler for "${incoming.type}", found ${String(count)}`,
-          ),
-        );
-        return;
-      }
-      const handler = handlers.values().next().value;
-      if (handler === undefined) {
-        return;
-      }
-      try {
-        const result = await handler(incoming.payload, context);
-        const { payload, transfer } = unwrapTransfer(result);
-        worker.postMessage(
-          {
-            type: "RESPONSE",
-            payload,
-            meta: { ...incoming.meta, isResponse: true },
-          },
-          transfer,
-        );
-      } catch (error) {
-        postErrorReply(worker, incoming.meta, error);
-      }
-      return;
-    }
-
-    if (handlers !== undefined) {
-      await Promise.all(
-        [...handlers].map(async (handler) => {
-          await handler(incoming.payload, context);
-        }),
-      );
-    }
+    await dispatchClientIncoming(incoming, worker, handlers, this.createHandlerContext(worker));
   }
 
   private createHandlerContext(worker: WorkerLike): RpcHandlerContext {
     return {
+      channel: this.channel,
       send: (type, payload, transfer) => {
         this.postMessage(worker, toChannel({ type, payload }, this.channel), transfer);
       },

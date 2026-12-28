@@ -3,9 +3,26 @@
   "version": "0.0.0",
   "private": true,
   "description": "Typed RPC protocol and helpers over @heygrady/worker-pool",
+  "files": [
+    "dist",
+    "src"
+  ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      }
+    },
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "vp pack src/index.ts --dts --clean"
   },
   "dependencies": {
     "@heygrady/worker-pool": "workspace:^"

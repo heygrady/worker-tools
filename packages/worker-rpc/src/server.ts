@@ -13,7 +13,8 @@ import {
 } from "@heygrady/worker-pool";
 
 import { CallManager } from "./callManager.ts";
-import { unwrapTransfer } from "./transfer.ts";
+import { postErrorReply } from "./rpcSupport.ts";
+import { unwrapTransfer, withTransfer } from "./transfer.ts";
 import {
   CLOSE_CHANNEL,
   isRpcMessage,
@@ -50,6 +51,7 @@ export class WorkerRpcServer {
   private readonly options: WorkerRpcServerOptions | undefined;
   private readonly handlers = new Map<string, RpcHandler<unknown, unknown>>();
   private readonly channels = new Map<string, WorkerRpcServer>();
+  private readonly closedChannels = new Set<string>();
   private readonly callManager: CallManager;
   private readonly messageListener: (event: unknown) => void;
   private readonly errorListener: (event: unknown) => void;
@@ -114,6 +116,7 @@ export class WorkerRpcServer {
    */
   public channel(name: string): WorkerRpcServer {
     this.channels.get(name)?.close();
+    this.closedChannels.delete(name);
     const childContext: WorkerContextLike = {
       postMessage: (message, transfer) => {
         if (isRpcMessage(message)) {
@@ -124,7 +127,9 @@ export class WorkerRpcServer {
       },
       addEventListener: () => undefined,
       removeEventListener: () => {
-        this.channels.delete(name);
+        if (this.channels.delete(name)) {
+          this.closedChannels.add(name);
+        }
       },
     };
     const child = new WorkerRpcServer({
@@ -145,20 +150,7 @@ export class WorkerRpcServer {
     payload: unknown,
     options?: RpcCallOptions,
   ): Promise<TResponse> {
-    this.throwIfClosed();
-    const { messageWithId, promise, callId } = this.callManager.createCall<TResponse>(
-      { type, payload },
-      options,
-    );
-    if (!this.callManager.hasCall(callId)) {
-      return await promise;
-    }
-    try {
-      this.context.postMessage(messageWithId, options?.transfer);
-    } catch (cause) {
-      this.callManager.rejectCall(callId, new WorkerPostMessageError(cause));
-    }
-    return await promise;
+    return await this.callWithMeta<TResponse>({ type, payload }, options);
   }
 
   public close(error: Error = new WorkerClosedError("Worker RPC server is closed")): void {
@@ -182,22 +174,24 @@ export class WorkerRpcServer {
       if (handler === undefined) {
         throw new WorkerProtocolError(`No worker handler registered for "${batch.type}"`);
       }
-      return await Promise.all(
+      const transferSet = new Set<WorkerTransferable>();
+      const payloads = await Promise.all(
         batch.payloads.map(async (item) => {
           const result = await handler(item, context);
-          return unwrapTransfer(result).payload;
+          const unwrapped = unwrapTransfer(result);
+          for (const transferable of unwrapped.transfer) {
+            transferSet.add(transferable);
+          }
+          return unwrapped.payload;
         }),
       );
+      return transferSet.size > 0 ? withTransfer(payloads, [...transferSet]) : payloads;
     });
   }
 
   private async handleMessage(incoming: unknown): Promise<void> {
     const raw = unwrapMessageEvent(incoming);
     if (!isRpcMessage(raw)) {
-      return;
-    }
-
-    if (this.callManager.handleResponse(raw)) {
       return;
     }
 
@@ -212,10 +206,16 @@ export class WorkerRpcServer {
         }
         return;
       }
-      // Late response for a channel that already closed.
-      if (raw.meta?.isResponse === true) {
+      if (raw.type === CLOSE_CHANNEL) {
         return;
       }
+      if (this.closedChannels.has(channelName) && raw.meta?.isResponse === true) {
+        return;
+      }
+    }
+
+    if (this.callManager.handleResponse(raw)) {
+      return;
     }
 
     const handler = this.handlers.get(raw.type);
@@ -224,7 +224,8 @@ export class WorkerRpcServer {
 
     if (handler === undefined) {
       if (callId !== undefined) {
-        this.replyError(
+        postErrorReply(
+          (msg, transfer) => this.context.postMessage(msg, transfer),
           responseMeta,
           new WorkerProtocolError(`No worker handler registered for "${raw.type}"`),
         );
@@ -233,6 +234,7 @@ export class WorkerRpcServer {
     }
 
     const handlerContext: RpcHandlerContext = {
+      channel: channelName,
       send: (type, payload, transfer) => {
         const message: RpcMessage = { type, payload };
         this.context.postMessage(
@@ -268,7 +270,11 @@ export class WorkerRpcServer {
       }
     } catch (error) {
       if (callId !== undefined) {
-        this.replyError(responseMeta, error);
+        postErrorReply(
+          (msg, transfer) => this.context.postMessage(msg, transfer),
+          responseMeta,
+          error,
+        );
       } else {
         this.onUnhandledError(error);
       }
@@ -293,24 +299,6 @@ export class WorkerRpcServer {
       this.callManager.rejectCall(callId, new WorkerPostMessageError(cause));
     }
     return await promise;
-  }
-
-  private replyError(meta: RpcMessage["meta"], error: unknown): void {
-    const serialized = serializeError(error);
-    const send = (payload: unknown) => {
-      this.context.postMessage({
-        type: "RESPONSE_ERROR",
-        payload,
-        error: true,
-        meta: { ...meta, isResponse: true },
-      });
-    };
-    try {
-      send(serialized);
-    } catch {
-      const { name, message, stack } = serialized;
-      send({ name, message, ...(stack !== undefined ? { stack } : {}) });
-    }
   }
 
   private throwIfClosed(): void {

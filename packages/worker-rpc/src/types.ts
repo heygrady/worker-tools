@@ -45,6 +45,8 @@ export interface RpcMapTransferItem<T> {
 export type RpcMapItem<T> = T | TransferEnvelope<T> | RpcMapTransferItem<T>;
 
 export interface RpcHandlerContext {
+  /** Channel name for the current message, if multiplexed. */
+  readonly channel: string | undefined;
   /** Fire-and-forget message back to the main thread on the same channel. */
   send(type: string, payload: unknown, transfer?: WorkerTransferable[]): void;
   /** Request/response call back to the main thread on the same channel. */
