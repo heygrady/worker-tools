@@ -98,6 +98,8 @@ export class WorkerPool {
       return;
     }
 
+    record.state = "idle";
+    record.owner = undefined;
     const waiter = takeNextWaiter(this.waiters, this.records);
     if (waiter !== undefined) {
       this.cleanupWaiter(waiter);
@@ -105,12 +107,9 @@ export class WorkerPool {
       record.owner = waiter.owner;
       waiter.resolve(worker);
     } else if (this.runtimeState === "running" || this.runtimeState === "draining") {
-      record.state = "idle";
-      record.owner = undefined;
       this.idleWorkers.push(worker);
     } else {
       record.state = "closing";
-      record.owner = undefined;
     }
     this.checkDrained();
   }
