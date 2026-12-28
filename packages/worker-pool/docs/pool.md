@@ -1,10 +1,7 @@
 # worker-pool
 
-Zero-dependency worker pool abstraction with dual runtime entrypoints:
+Runtime-agnostic worker pool built on `@heygrady/worker-shim`.
 
-- `.` resolves to `./src/browser.ts` under `browser`, `./src/node.ts` under `node`, and
-  `./src/index.ts` by default.
-- `./browser` targets browser Web Workers.
-- `./node` targets Node `worker_threads`.
-
-The pool implementation is added in follow-up work.
+- Single entrypoint `.` (`./src/index.ts` → `./dist/index.mjs`).
+- Zero `node:*` imports or conditional runtime exports; runtime adapters live in
+  `@heygrady/worker-shim`.

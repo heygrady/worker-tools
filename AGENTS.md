@@ -97,10 +97,11 @@ tickets), `yarn vibes-flow` (`--help`), `yarn vibes-hooks install` (hooks, once 
 Each domain is owned by one package (`code-organization` skill). Add a row with every new
 workspace.
 
-| Workspace              | Owns                                                                        | May depend on          |
-| ---------------------- | --------------------------------------------------------------------------- | ---------------------- |
-| `packages/worker-pool` | Zero-dependency worker pool for browser Web Workers and Node worker_threads | —                      |
-| `packages/worker-rpc`  | Typed RPC protocol and helpers over `@heygrady/worker-pool`                 | `packages/worker-pool` |
+| Workspace              | Owns                                                                                      | May depend on                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `packages/worker-shim` | Zero-dependency cross-platform browser Web Worker and Node `worker_threads` shim/contract | —                                              |
+| `packages/worker-pool` | Runtime-agnostic worker pool built on `@heygrady/worker-shim`                             | `packages/worker-shim`                         |
+| `packages/worker-rpc`  | Runtime-agnostic typed RPC protocol and helpers over `worker-pool` and `worker-shim`      | `packages/worker-shim`, `packages/worker-pool` |
 
 ## Layout
 
@@ -123,8 +124,10 @@ copied from this one keeps that shape and runs the CI contract, nothing more.
 
 ## Rules
 
-- `@heygrady/worker-pool` keeps zero runtime dependencies and exports dual `browser` and `node`
+- `@heygrady/worker-shim` keeps zero runtime dependencies and exports dual `browser` and `node`
   entrypoints (`.`, `./browser`, `./node`).
+- `@heygrady/worker-pool` and `@heygrady/worker-rpc` remain pure and runtime-agnostic with single
+  `.` entrypoints and zero `node:*` imports.
 
 ## Not Claude?
 

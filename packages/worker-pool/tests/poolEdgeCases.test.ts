@@ -1,13 +1,7 @@
+import { CompatErrorEvent, type WorkerEventType, type WorkerLike } from "@heygrady/worker-shim";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  CompatErrorEvent,
-  WorkerCallAbortedError,
-  WorkerClosedError,
-  type WorkerEventType,
-  type WorkerLike,
-  WorkerPool,
-} from "../src/index.ts";
+import { WorkerCallAbortedError, WorkerClosedError, WorkerPool } from "../src/index.ts";
 
 class FakeWorker implements WorkerLike {
   public terminated = false;

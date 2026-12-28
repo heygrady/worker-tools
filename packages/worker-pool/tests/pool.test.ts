@@ -1,14 +1,16 @@
-import { describe, expect, it, vi } from "vite-plus/test";
-
 import {
   CompatErrorEvent,
   CompatMessageEvent,
   WORKER_READY,
+  type WorkerEventType,
+  type WorkerLike,
+} from "@heygrady/worker-shim";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import {
   WorkerCallAbortedError,
   WorkerClosedError,
   WorkerFailedError,
-  type WorkerEventType,
-  type WorkerLike,
   WorkerPool,
   WorkerStartupTimeoutError,
 } from "../src/index.ts";

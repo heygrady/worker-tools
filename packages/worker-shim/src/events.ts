@@ -37,3 +37,6 @@ export interface WorkerErrorEventLike {
   readonly error?: unknown;
   readonly type: string;
 }
+
+export type WorkerMessageEvent<T = unknown> = WorkerMessageEventLike<T>;
+export type WorkerErrorEvent = WorkerErrorEventLike;

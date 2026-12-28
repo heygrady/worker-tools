@@ -2,7 +2,7 @@
   "name": "@heygrady/worker-rpc",
   "version": "0.0.0",
   "private": true,
-  "description": "Typed RPC protocol and helpers over @heygrady/worker-pool",
+  "description": "Typed RPC protocol and helpers over @heygrady/worker-pool and @heygrady/worker-shim",
   "files": [
     "dist",
     "src"
@@ -25,7 +25,8 @@
     "build": "vp pack src/index.ts --dts --clean"
   },
   "dependencies": {
-    "@heygrady/worker-pool": "workspace:^"
+    "@heygrady/worker-pool": "workspace:^",
+    "@heygrady/worker-shim": "workspace:^"
   },
   "vibes": {
     "kind": "ts"

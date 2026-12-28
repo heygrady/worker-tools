@@ -1,3 +1,5 @@
+import type { WorkerLike } from "@heygrady/worker-shim";
+
 import {
   WorkerCallAbortedError,
   WorkerClosedError,
@@ -22,7 +24,6 @@ import {
   type WorkerPoolOptions,
   type WorkerRecord,
 } from "./poolSupport.ts";
-import type { WorkerLike } from "./types.ts";
 import {
   attachWorkerListeners,
   formatWorkerOrigin,

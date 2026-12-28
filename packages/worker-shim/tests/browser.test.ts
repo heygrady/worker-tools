@@ -5,10 +5,19 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  BrowserWorker,
+  CompatErrorEvent,
+  CompatMessageEvent,
   createInlineWorker,
   createWorker,
+  CrossPlatformWorker,
   getHardwareConcurrency,
   hardwareConcurrency,
+  isWorkerLifecycleMessage,
+  unwrapMessageEvent,
+  Worker,
+  WORKER_ERROR,
+  WORKER_READY,
 } from "../src/browser.ts";
 
 const SRC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
@@ -40,16 +49,26 @@ describe("browser entrypoint", () => {
     const browserImports = collectTransitiveImports(resolve(SRC_DIR, "browser.ts"));
     const indexImports = collectTransitiveImports(resolve(SRC_DIR, "index.ts"));
 
-    const nodeInBrowser = browserImports.filter((s) => s.startsWith("node:"));
-    const nodeInIndex = indexImports.filter((s) => s.startsWith("node:"));
-
-    expect(nodeInBrowser).toEqual([]);
-    expect(nodeInIndex).toEqual([]);
+    expect(browserImports.filter((s) => s.startsWith("node:"))).toEqual([]);
+    expect(indexImports.filter((s) => s.startsWith("node:"))).toEqual([]);
   });
 
-  it("exposes positive hardwareConcurrency", () => {
+  it("exposes positive hardwareConcurrency, aliases, events, and protocol constants", () => {
     expect(hardwareConcurrency).toBeGreaterThanOrEqual(1);
     expect(getHardwareConcurrency()).toBe(hardwareConcurrency);
+    expect(CrossPlatformWorker).toBe(BrowserWorker);
+    expect(Worker).toBe(BrowserWorker);
+    expect(WORKER_READY).toBe("__WORKER_READY__");
+    expect(WORKER_ERROR).toBe("__WORKER_ERROR__");
+
+    const msg = new CompatMessageEvent({ type: WORKER_READY });
+    expect(unwrapMessageEvent(msg)).toEqual({ type: WORKER_READY });
+    expect(isWorkerLifecycleMessage(msg.data)).toBe(true);
+    expect(isWorkerLifecycleMessage(null)).toBe(false);
+
+    const err = new CompatErrorEvent(new Error("boom"));
+    expect(err.type).toBe("error");
+    expect(err.message).toBe("boom");
   });
 
   it("wraps globalThis.Worker and revokes Blob URLs on inline worker terminate()", async () => {

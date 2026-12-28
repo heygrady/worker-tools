@@ -1,7 +1,13 @@
+import {
+  isWorkerLifecycleMessage,
+  unwrapMessageEvent,
+  WORKER_ERROR,
+  WORKER_READY,
+  type WorkerLike,
+} from "@heygrady/worker-shim";
+
 import { deserializeError, errorFromEvent, WorkerFailedError } from "./errors.ts";
 import { listenToWorker, type WorkerMessageListener, type WorkerRecord } from "./poolSupport.ts";
-import { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
-import { isWorkerLifecycleMessage, unwrapMessageEvent, type WorkerLike } from "./types.ts";
 
 export function formatWorkerOrigin(createWorkerFn: () => WorkerLike): string {
   const source = String(createWorkerFn).replaceAll(/\s+/g, " ");

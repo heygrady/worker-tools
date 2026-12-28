@@ -1,4 +1,4 @@
-import type { WorkerTransferable } from "@heygrady/worker-pool";
+import type { WorkerTransferable } from "@heygrady/worker-shim";
 
 export const TRANSFER_BRAND = Symbol.for("@heygrady/worker-rpc/transfer");
 

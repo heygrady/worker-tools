@@ -8,36 +8,15 @@ import type {
   WorkerTransferable,
 } from "./types.ts";
 
-export { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
-export {
-  deserializeError,
-  errorFromEvent,
-  serializeError,
-  type SerializedError,
-  WorkerCallAbortedError,
-  WorkerCallTimeoutError,
-  WorkerClosedError,
-  WorkerFailedError,
-  WorkerPoolError,
-  WorkerPostMessageError,
-  WorkerProtocolError,
-  WorkerStartupTimeoutError,
-} from "./errors.ts";
 export {
   CompatErrorEvent,
   CompatMessageEvent,
+  type WorkerErrorEvent,
   type WorkerErrorEventLike,
+  type WorkerMessageEvent,
   type WorkerMessageEventLike,
 } from "./events.ts";
-export { WorkerPool } from "./pool.ts";
-export {
-  type AcquireOptions,
-  type TerminateOptions,
-  type WorkerFailureListener,
-  type WorkerMessageListener,
-  type WorkerPoolOptions,
-  type WorkerState,
-} from "./poolSupport.ts";
+export { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
 export {
   isWorkerLifecycleMessage,
   unwrapMessageEvent,
@@ -120,6 +99,8 @@ export class BrowserWorker implements WorkerLike {
     }
   }
 }
+
+export { BrowserWorker as CrossPlatformWorker, BrowserWorker as Worker };
 
 export function createWorker(url: WorkerScriptUrl, options?: WorkerEngineOptions): WorkerLike {
   return new BrowserWorker(url, options);

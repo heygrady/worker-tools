@@ -4,11 +4,10 @@ import {
   WorkerCallTimeoutError,
   WorkerClosedError,
   WorkerFailedError,
-  type WorkerLike,
   type WorkerPool,
   WorkerPostMessageError,
-  type WorkerTransferable,
 } from "@heygrady/worker-pool";
+import type { WorkerLike, WorkerTransferable } from "@heygrady/worker-shim";
 
 import { CallManager } from "./callManager.ts";
 import { createChunks, dispatchClientIncoming, type WorkerRpcOptions } from "./rpcSupport.ts";

@@ -1,16 +1,18 @@
 import {
   errorFromEvent,
   serializeError,
+  WorkerClosedError,
+  WorkerPostMessageError,
+  WorkerProtocolError,
+} from "@heygrady/worker-pool";
+import {
   unwrapMessageEvent,
   WORKER_ERROR,
   WORKER_READY,
-  WorkerClosedError,
   type WorkerContextLike,
   workerContext as defaultWorkerContext,
-  WorkerPostMessageError,
-  WorkerProtocolError,
   type WorkerTransferable,
-} from "@heygrady/worker-pool";
+} from "@heygrady/worker-shim";
 
 import { CallManager } from "./callManager.ts";
 import { postErrorReply } from "./rpcSupport.ts";
@@ -31,7 +33,7 @@ import {
 } from "./types.ts";
 
 export interface WorkerRpcServerOptions {
-  /** Custom worker context (defaults to platform `workerContext` from `@heygrady/worker-pool`). */
+  /** Custom worker context (defaults to platform `workerContext` from `@heygrady/worker-shim`). */
   context?: WorkerContextLike;
   /** Automatically post `WORKER_READY` after registering handlers in `serveWorker`. Default `true`. */
   autoReady?: boolean;

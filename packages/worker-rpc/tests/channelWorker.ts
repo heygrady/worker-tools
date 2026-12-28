@@ -7,7 +7,7 @@ import {
   type WorkerEventType,
   type WorkerLike,
   type WorkerTransferable,
-} from "@heygrady/worker-pool/node";
+} from "@heygrady/worker-shim/node";
 
 import type { WorkerRpcServer } from "../src/index.ts";
 

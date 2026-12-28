@@ -36,8 +36,9 @@ serveWorker<MathApi>({
 Main thread:
 
 ```ts
-import { createWorker, WorkerPool } from "@heygrady/worker-pool";
+import { WorkerPool } from "@heygrady/worker-pool";
 import { createRpcClient } from "@heygrady/worker-rpc";
+import { createWorker } from "@heygrady/worker-shim";
 import type { MathApi } from "./math.worker.ts";
 
 const pool = new WorkerPool({

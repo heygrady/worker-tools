@@ -1,4 +1,4 @@
-import type { WorkerLike } from "./types.ts";
+import { hardwareConcurrency, type WorkerLike } from "@heygrady/worker-shim";
 
 export type WorkerState = "starting" | "idle" | "busy" | "failed" | "closing" | "closed";
 
@@ -52,12 +52,7 @@ export const DEFAULT_STARTUP_TIMEOUT_MS = 30_000;
 export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 30_000;
 
 export function getDefaultPoolSize(): number {
-  const nav = globalThis.navigator as { hardwareConcurrency?: number } | undefined;
-  const cores =
-    typeof nav?.hardwareConcurrency === "number" && nav.hardwareConcurrency > 0
-      ? nav.hardwareConcurrency
-      : 2;
-  return Math.max(1, cores - 1);
+  return Math.max(1, hardwareConcurrency - 1);
 }
 
 export function positiveInteger(value: number, name: string): number {

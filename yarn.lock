@@ -141,6 +141,8 @@ __metadata:
 "@heygrady/worker-pool@workspace:^, @heygrady/worker-pool@workspace:packages/worker-pool":
   version: 0.0.0-use.local
   resolution: "@heygrady/worker-pool@workspace:packages/worker-pool"
+  dependencies:
+    "@heygrady/worker-shim": "workspace:^"
   languageName: unknown
   linkType: soft
 
@@ -149,6 +151,13 @@ __metadata:
   resolution: "@heygrady/worker-rpc@workspace:packages/worker-rpc"
   dependencies:
     "@heygrady/worker-pool": "workspace:^"
+    "@heygrady/worker-shim": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
+"@heygrady/worker-shim@workspace:^, @heygrady/worker-shim@workspace:packages/worker-shim":
+  version: 0.0.0-use.local
+  resolution: "@heygrady/worker-shim@workspace:packages/worker-shim"
   languageName: unknown
   linkType: soft
 

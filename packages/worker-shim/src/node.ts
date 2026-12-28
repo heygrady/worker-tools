@@ -3,9 +3,6 @@ import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Worker as NodeWorker, parentPort } from "node:worker_threads";
 
-type NodeTransferList = Parameters<NodeWorker["postMessage"]>[1];
-type ParentPortTransferList = Parameters<NonNullable<typeof parentPort>["postMessage"]>[1];
-
 import { CompatErrorEvent, CompatMessageEvent } from "./events.ts";
 import type {
   WorkerContextEventType,
@@ -17,36 +14,18 @@ import type {
   WorkerTransferable,
 } from "./types.ts";
 
-export { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
-export {
-  deserializeError,
-  errorFromEvent,
-  serializeError,
-  type SerializedError,
-  WorkerCallAbortedError,
-  WorkerCallTimeoutError,
-  WorkerClosedError,
-  WorkerFailedError,
-  WorkerPoolError,
-  WorkerPostMessageError,
-  WorkerProtocolError,
-  WorkerStartupTimeoutError,
-} from "./errors.ts";
+type NodeTransferList = Parameters<NodeWorker["postMessage"]>[1];
+type ParentPortTransferList = Parameters<NonNullable<typeof parentPort>["postMessage"]>[1];
+
 export {
   CompatErrorEvent,
   CompatMessageEvent,
+  type WorkerErrorEvent,
   type WorkerErrorEventLike,
+  type WorkerMessageEvent,
   type WorkerMessageEventLike,
 } from "./events.ts";
-export { WorkerPool } from "./pool.ts";
-export {
-  type AcquireOptions,
-  type TerminateOptions,
-  type WorkerFailureListener,
-  type WorkerMessageListener,
-  type WorkerPoolOptions,
-  type WorkerState,
-} from "./poolSupport.ts";
+export { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
 export {
   isWorkerLifecycleMessage,
   unwrapMessageEvent,
@@ -121,6 +100,8 @@ export class NodeCompatWorker implements WorkerLike {
     await this.worker.terminate();
   }
 }
+
+export { NodeCompatWorker as CrossPlatformWorker, NodeCompatWorker as Worker };
 
 export function createWorker(url: WorkerScriptUrl, options?: WorkerEngineOptions): WorkerLike {
   return new NodeCompatWorker(url, options);

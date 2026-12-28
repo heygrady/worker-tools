@@ -8,7 +8,7 @@ import {
   WorkerClosedError,
   WorkerFailedError,
   WorkerPool,
-} from "@heygrady/worker-pool/node";
+} from "@heygrady/worker-pool";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createRpcClient, serveWorker, type TransferEnvelope, withTransfer } from "../src/index.ts";

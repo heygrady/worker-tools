@@ -1,9 +1,5 @@
-import {
-  serializeError,
-  type WorkerLike,
-  WorkerProtocolError,
-  type WorkerTransferable,
-} from "@heygrady/worker-pool";
+import { serializeError, WorkerProtocolError } from "@heygrady/worker-pool";
+import type { WorkerLike, WorkerTransferable } from "@heygrady/worker-shim";
 
 import { unwrapTransfer } from "./transfer.ts";
 import type { RpcHandler, RpcHandlerContext, RpcMessage } from "./types.ts";

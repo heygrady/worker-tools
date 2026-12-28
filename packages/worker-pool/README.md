@@ -1,22 +1,24 @@
 # @heygrady/worker-pool
 
-Zero-dependency worker pool for browser Web Workers and Node `worker_threads`, with dual `browser`
-and `node` entrypoints (`.`, `./browser`, `./node`).
+Runtime-agnostic worker pool built on `@heygrady/worker-shim`, with a single clean `.` entrypoint
+and zero `node:*` imports.
 
 ## Features
 
-- Cross-platform `WorkerLike` / `WorkerContextLike` adapters (`createWorker`, `createInlineWorker`,
-  `workerContext`, `hardwareConcurrency`).
-- Structured error hierarchy (`WorkerPoolError`, `WorkerStartupTimeoutError`,
-  `WorkerCallTimeoutError`, `WorkerCallAbortedError`, `WorkerClosedError`, `WorkerFailedError`,
-  `WorkerPostMessageError`, `WorkerProtocolError`) with `serializeError` / `deserializeError`.
 - Managed `WorkerPool` with `WORKER_READY` handshake, startup timeout, crash quarantine, fair
   owner-based waiter scheduling, `AbortSignal`, and `drain` / `cancel` shutdown.
+- Structured error hierarchy (`WorkerPoolError`, `WorkerStartupTimeoutError`,
+  `WorkerCallTimeoutError`, `WorkerCallAbortedError`, `WorkerClosedError`, `WorkerFailedError`,
+  `WorkerPostMessageError`, `WorkerProtocolError`) with `serializeError` / `deserializeError` /
+  `errorFromEvent`.
+- Re-exports core shim types (`WorkerLike`, `WorkerContextLike`, `WorkerFactory`,
+  `WorkerEngineOptions`, `WorkerScriptUrl`, `WorkerTransferable`) as type-only convenience exports.
 
 ## Usage
 
 ```ts
-import { createWorker, WorkerPool } from "@heygrady/worker-pool";
+import { WorkerPool } from "@heygrady/worker-pool";
+import { createWorker } from "@heygrady/worker-shim";
 
 const pool = new WorkerPool({
   createWorker: () => createWorker(new URL("./my.worker.js", import.meta.url)),

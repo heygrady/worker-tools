@@ -1,4 +1,4 @@
-import { WorkerPool } from "@heygrady/worker-pool/node";
+import { WorkerPool } from "@heygrady/worker-pool";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createRpcClient, serveWorker, WorkerRpcServer } from "../src/index.ts";

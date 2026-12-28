@@ -1,10 +1,11 @@
-export {
-  createInlineWorker,
-  createWorker,
-  getHardwareConcurrency,
-  hardwareConcurrency,
-  workerContext,
-} from "./defaultContext.ts";
+export type {
+  WorkerContextLike,
+  WorkerEngineOptions,
+  WorkerFactory,
+  WorkerLike,
+  WorkerScriptUrl,
+  WorkerTransferable,
+} from "@heygrady/worker-shim";
 export {
   deserializeError,
   errorFromEvent,
@@ -19,12 +20,6 @@ export {
   WorkerProtocolError,
   WorkerStartupTimeoutError,
 } from "./errors.ts";
-export {
-  CompatErrorEvent,
-  CompatMessageEvent,
-  type WorkerErrorEventLike,
-  type WorkerMessageEventLike,
-} from "./events.ts";
 export { WorkerPool } from "./pool.ts";
 export {
   type AcquireOptions,
@@ -34,17 +29,3 @@ export {
   type WorkerPoolOptions,
   type WorkerState,
 } from "./poolSupport.ts";
-export { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
-export {
-  isWorkerLifecycleMessage,
-  unwrapMessageEvent,
-  type WorkerContextEventType,
-  type WorkerContextLike,
-  type WorkerEngineOptions,
-  type WorkerEventType,
-  type WorkerFactory,
-  type WorkerLifecycleMessage,
-  type WorkerLike,
-  type WorkerScriptUrl,
-  type WorkerTransferable,
-} from "./types.ts";

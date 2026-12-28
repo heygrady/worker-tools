@@ -41,42 +41,48 @@ export function getHardwareConcurrency(): number {
   return hardwareConcurrency;
 }
 
-function wrapWebWorker(
-  url: WorkerScriptUrl,
-  options: WorkerEngineOptions = {},
-  objectUrl?: string,
-): WorkerLike {
-  if (defaultGlobal.Worker === undefined) {
-    throw new Error(
-      "Use @heygrady/worker-pool/node or @heygrady/worker-pool/browser in this runtime.",
-    );
+export class CrossPlatformWorker implements WorkerLike {
+  private readonly worker: DefaultWorkerInstance;
+  private readonly objectUrl: string | undefined;
+
+  constructor(url: WorkerScriptUrl, options: WorkerEngineOptions = {}, objectUrl?: string) {
+    if (defaultGlobal.Worker === undefined) {
+      throw new Error(
+        "Use @heygrady/worker-shim/node or @heygrady/worker-shim/browser in this runtime.",
+      );
+    }
+    this.objectUrl = objectUrl;
+    this.worker = new defaultGlobal.Worker(url, {
+      credentials: options.credentials,
+      name: options.name,
+      type: options.type ?? "module",
+    });
   }
-  const worker = new defaultGlobal.Worker(url, {
-    credentials: options.credentials,
-    name: options.name,
-    type: options.type ?? "module",
-  });
-  return {
-    addEventListener(type: WorkerEventType, listener: (event: unknown) => void): void {
-      worker.addEventListener(type, listener);
-    },
-    removeEventListener(type: WorkerEventType, listener: (event: unknown) => void): void {
-      worker.removeEventListener(type, listener);
-    },
-    postMessage(message: unknown, transfer?: WorkerTransferable[]): void {
-      worker.postMessage(message, transfer);
-    },
-    terminate(): void {
-      worker.terminate();
-      if (objectUrl !== undefined) {
-        URL.revokeObjectURL(objectUrl);
-      }
-    },
-  };
+
+  public addEventListener(type: WorkerEventType, listener: (event: unknown) => void): void {
+    this.worker.addEventListener(type, listener);
+  }
+
+  public removeEventListener(type: WorkerEventType, listener: (event: unknown) => void): void {
+    this.worker.removeEventListener(type, listener);
+  }
+
+  public postMessage(message: unknown, transfer?: WorkerTransferable[]): void {
+    this.worker.postMessage(message, transfer);
+  }
+
+  public terminate(): void {
+    this.worker.terminate();
+    if (this.objectUrl !== undefined) {
+      URL.revokeObjectURL(this.objectUrl);
+    }
+  }
 }
 
+export { CrossPlatformWorker as Worker };
+
 export function createWorker(url: WorkerScriptUrl, options?: WorkerEngineOptions): WorkerLike {
-  return wrapWebWorker(url, options);
+  return new CrossPlatformWorker(url, options);
 }
 
 export function createInlineWorker(code: string, options?: WorkerEngineOptions): WorkerLike {
@@ -86,19 +92,19 @@ export function createInlineWorker(code: string, options?: WorkerEngineOptions):
     typeof URL.createObjectURL !== "function"
   ) {
     throw new Error(
-      "Use @heygrady/worker-pool/node or @heygrady/worker-pool/browser in this runtime.",
+      "Use @heygrady/worker-shim/node or @heygrady/worker-shim/browser in this runtime.",
     );
   }
   const blob = new Blob([code], { type: "text/javascript" });
   const objectUrl = URL.createObjectURL(blob);
-  return wrapWebWorker(objectUrl, options, objectUrl);
+  return new CrossPlatformWorker(objectUrl, options, objectUrl);
 }
 
 export const workerContext: WorkerContextLike = {
   postMessage(message: unknown, transfer?: WorkerTransferable[]) {
     if (typeof defaultGlobal.postMessage !== "function") {
       throw new Error(
-        "Use @heygrady/worker-pool/node or @heygrady/worker-pool/browser in this runtime.",
+        "Use @heygrady/worker-shim/node or @heygrady/worker-shim/browser in this runtime.",
       );
     }
     defaultGlobal.postMessage(message, transfer);

@@ -1,4 +1,4 @@
-import type { WorkerTransferable } from "@heygrady/worker-pool";
+import type { WorkerTransferable } from "@heygrady/worker-shim";
 
 import type { TransferEnvelope } from "./transfer.ts";
 
