@@ -1,8 +1,13 @@
 {
   "name": "@heygrady/worker-pool",
   "version": "0.0.0",
-  "private": true,
   "description": "Runtime-agnostic worker pool built on @heygrady/worker-shim",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/heygrady/worker-tools.git",
+    "directory": "packages/worker-pool"
+  },
   "files": [
     "dist",
     "src"

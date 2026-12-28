@@ -10,6 +10,7 @@
   "type": "module",
   "scripts": {
     "board": "vibes-flow board",
+    "build": "yarn workspaces foreach -Apt --exclude . run build",
     "check": "yarn check:ts && yarn check:py && yarn check:rules && yarn check:packages",
     "check:packages": "pkg-doctor",
     "check:py": "uv run ruff check && uv run ruff format --check && uv run ty check",
@@ -22,6 +23,7 @@
     "lint": "yarn lint:ts && yarn lint:py",
     "lint:py": "uv run ruff check",
     "lint:ts": "vp lint",
+    "release:destinations": "yarn workspaces foreach -Apt --no-private npm publish --tolerate-republish",
     "test": "yarn test:ts && yarn test:py",
     "test:changed": "yarn test:ts --changed && yarn test:py:changed",
     "test:py": "uv run pytest || test $? -eq 5",

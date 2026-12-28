@@ -1,13 +1,16 @@
 {
   "$schema": "./node_modules/@heygrady/vibes-config/vibes.schema.json",
   "kind": "library",
-  "visibility": "private",
+  "visibility": "public",
   "publish": {
-    "strategy": "tags",
-    "push": false,
+    "strategy": "registry",
+    "push": true,
+    "remote": "origin",
     "destinations": [
-      "tags"
-    ]
+      "tags",
+      "github-packages"
+    ],
+    "prs": true
   },
   "environments": {
     "local": {},
