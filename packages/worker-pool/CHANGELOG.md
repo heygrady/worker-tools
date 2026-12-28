@@ -1,5 +1,11 @@
 # @heygrady/worker-pool
 
+## 0.1.1 (2026-12-27)
+
+### Fixes
+
+- fix(worker-pool): mark released worker idle before fair waiter selection (8062d88)
+
 ## 0.1.0 (2026-12-27)
 
 ### Features
