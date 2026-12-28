@@ -1,5 +1,11 @@
 # @heygrady/worker-rpc
 
+## 0.1.1 (2026-12-27)
+
+### Notes
+
+- Dependency bumps: worker-pool 0.1.1
+
 ## 0.1.0 (2026-12-27)
 
 ### Features
