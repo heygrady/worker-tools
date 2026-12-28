@@ -149,7 +149,7 @@ describe("WorkerPool", () => {
 
   it("schedules waiters fairly by owner holding the fewest workers", async () => {
     const pool = new WorkerPool({
-      size: 1,
+      size: 2,
       waitForReady: false,
       createWorker: () => new FakeWorker(),
     });
@@ -159,6 +159,7 @@ describe("WorkerPool", () => {
     const order: string[] = [];
 
     const first = await pool.acquire({ owner: ownerA });
+    const heldByA = await pool.acquire({ owner: ownerA });
     const waiterA2 = pool.acquire({ owner: ownerA }).then((worker) => {
       order.push("A2");
       return worker;
@@ -168,11 +169,13 @@ describe("WorkerPool", () => {
       return worker;
     });
 
+    // Releasing first leaves ownerA holding 1 and ownerB holding 0, so B1 goes first.
     pool.release(first);
     const second = await waiterB1;
     pool.release(second);
     const third = await waiterA2;
     pool.release(third);
+    pool.release(heldByA);
 
     expect(order).toEqual(["B1", "A2"]);
     await pool.terminate();
@@ -235,6 +238,47 @@ describe("WorkerPool", () => {
     await drainPromise;
     expect(terminated).toBe(true);
     expect(firstWorker.terminated).toBe(true);
+  });
+
+  it("excludes the released worker when counting held workers for fair scheduling", async () => {
+    const pool = new WorkerPool({
+      size: 2,
+      waitForReady: false,
+      createWorker: () => new FakeWorker(),
+    });
+    const slow = { name: "slow" };
+    const quick = { name: "quick" };
+
+    const w1 = await pool.acquire({ owner: slow });
+    const w2 = await pool.acquire({ owner: slow });
+    const granted: string[] = [];
+
+    const pSlow = pool.acquire({ owner: slow }).then((w) => {
+      granted.push("slow");
+      return w;
+    });
+    const pQuick1 = pool.acquire({ owner: quick }).then((w) => {
+      granted.push("quick");
+      return w;
+    });
+    const pQuick2 = pool.acquire({ owner: quick }).then((w) => {
+      granted.push("quick");
+      return w;
+    });
+
+    // Release w1: slow holds 1, quick holds 0 -> quick gets w1 (now slow=1, quick=1).
+    pool.release(w1);
+    const qw1 = await pQuick1;
+    // Release w2: slow drops to 0, quick holds 1 -> slow gets w2 (not quick!).
+    pool.release(w2);
+    const sw = await pSlow;
+
+    expect(granted).toEqual(["quick", "slow"]);
+    pool.release(qw1);
+    const qw2 = await pQuick2;
+    pool.release(sw);
+    pool.release(qw2);
+    await pool.terminate();
   });
 
   it("rejects waiters immediately in cancel mode", async () => {
