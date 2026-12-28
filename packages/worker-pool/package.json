@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/worker-pool",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Runtime-agnostic worker pool built on @heygrady/worker-shim",
   "license": "MIT",
   "repository": {
