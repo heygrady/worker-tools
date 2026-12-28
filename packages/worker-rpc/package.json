@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/worker-rpc",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Typed RPC protocol and helpers over @heygrady/worker-pool and @heygrady/worker-shim",
   "license": "MIT",
   "repository": {
