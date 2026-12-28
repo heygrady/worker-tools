@@ -1,4 +1,10 @@
-export { getHardwareConcurrency, hardwareConcurrency, workerContext } from "./defaultContext.ts";
+export {
+  createInlineWorker,
+  createWorker,
+  getHardwareConcurrency,
+  hardwareConcurrency,
+  workerContext,
+} from "./defaultContext.ts";
 export {
   deserializeError,
   errorFromEvent,

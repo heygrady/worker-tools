@@ -1,6 +1,4 @@
 import {
-  deserializeError,
-  errorFromEvent,
   WorkerCallAbortedError,
   WorkerClosedError,
   WorkerFailedError,
@@ -13,7 +11,6 @@ import {
   DEFAULT_STARTUP_TIMEOUT_MS,
   describeReason,
   getDefaultPoolSize,
-  listenToWorker,
   positiveInteger,
   positiveTimeout,
   raceWithTimeout,
@@ -25,8 +22,13 @@ import {
   type WorkerPoolOptions,
   type WorkerRecord,
 } from "./poolSupport.ts";
-import { WORKER_ERROR, WORKER_READY } from "./protocol.ts";
-import { isWorkerLifecycleMessage, unwrapMessageEvent, type WorkerLike } from "./types.ts";
+import type { WorkerLike } from "./types.ts";
+import {
+  attachWorkerListeners,
+  formatWorkerOrigin,
+  notifyMessageListeners,
+  terminateEveryWorker,
+} from "./workerLifecycle.ts";
 
 /**
  * Managed pool of browser Web Workers or Node `worker_threads` workers with lifecycle handshakes,
@@ -78,59 +80,6 @@ export class WorkerPool {
       return this.acquireAfterReady(options);
     }
     return this.acquireImmediate(options);
-  }
-
-  private async acquireAfterReady(options?: AcquireOptions): Promise<WorkerLike> {
-    await awaitPromiseWithAbort(
-      this.readyPromise,
-      options?.signal,
-      (reason) => new WorkerCallAbortedError(reason),
-    );
-    return await this.acquireImmediate(options);
-  }
-
-  private acquireImmediate(options?: AcquireOptions): Promise<WorkerLike> {
-    try {
-      this.throwIfUnavailable();
-    } catch (error) {
-      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
-    }
-
-    const signal = options?.signal;
-    if (signal?.aborted === true) {
-      return Promise.reject(new WorkerCallAbortedError(signal.reason));
-    }
-
-    const worker = this.idleWorkers.pop();
-    if (worker !== undefined) {
-      const record = this.getRecord(worker);
-      record.state = "busy";
-      record.owner = options?.owner;
-      return Promise.resolve(worker);
-    }
-
-    return new Promise<WorkerLike>((resolve, reject) => {
-      const waiter: Waiter = {
-        owner: options?.owner,
-        resolve,
-        reject,
-        signal,
-        abortHandler: undefined,
-      };
-      if (signal !== undefined) {
-        waiter.abortHandler = () => {
-          const index = this.waiters.indexOf(waiter);
-          if (index >= 0) {
-            this.waiters.splice(index, 1);
-          }
-          this.cleanupWaiter(waiter);
-          reject(new WorkerCallAbortedError(signal.reason));
-          this.checkDrained();
-        };
-        signal.addEventListener("abort", waiter.abortHandler, { once: true });
-      }
-      this.waiters.push(waiter);
-    });
   }
 
   public release(worker: WorkerLike): void {
@@ -193,7 +142,12 @@ export class WorkerPool {
 
   public quarantine(worker: WorkerLike, cause?: unknown): void {
     const record = this.recordByWorker.get(worker);
-    if (record === undefined || record.state === "closed") {
+    if (
+      record === undefined ||
+      record.state === "closed" ||
+      record.state === "closing" ||
+      record.state === "failed"
+    ) {
       return;
     }
     const error =
@@ -242,6 +196,59 @@ export class WorkerPool {
     await this.terminatePromise;
   }
 
+  private async acquireAfterReady(options?: AcquireOptions): Promise<WorkerLike> {
+    await awaitPromiseWithAbort(
+      this.readyPromise,
+      options?.signal,
+      (reason) => new WorkerCallAbortedError(reason),
+    );
+    return await this.acquireImmediate(options);
+  }
+
+  private acquireImmediate(options?: AcquireOptions): Promise<WorkerLike> {
+    try {
+      this.throwIfUnavailable();
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+
+    const signal = options?.signal;
+    if (signal?.aborted === true) {
+      return Promise.reject(new WorkerCallAbortedError(signal.reason));
+    }
+
+    const worker = this.idleWorkers.pop();
+    if (worker !== undefined) {
+      const record = this.getRecord(worker);
+      record.state = "busy";
+      record.owner = options?.owner;
+      return Promise.resolve(worker);
+    }
+
+    return new Promise<WorkerLike>((resolve, reject) => {
+      const waiter: Waiter = {
+        owner: options?.owner,
+        resolve,
+        reject,
+        signal,
+        abortHandler: undefined,
+      };
+      if (signal !== undefined) {
+        waiter.abortHandler = () => {
+          const index = this.waiters.indexOf(waiter);
+          if (index >= 0) {
+            this.waiters.splice(index, 1);
+          }
+          this.cleanupWaiter(waiter);
+          reject(new WorkerCallAbortedError(signal.reason));
+          this.checkDrained();
+        };
+        signal.addEventListener("abort", waiter.abortHandler, { once: true });
+      }
+      this.waiters.push(waiter);
+    });
+  }
+
   private async initialize(): Promise<void> {
     try {
       for (let index = 0; index < this.size; index += 1) {
@@ -254,7 +261,7 @@ export class WorkerPool {
           () =>
             new WorkerStartupTimeoutError(
               this.startupTimeoutMs,
-              `Check that the worker posts WORKER_READY. ${this.workerOrigin()}`,
+              `Check that the worker posts WORKER_READY. ${formatWorkerOrigin(this.createWorkerFn)}`,
             ),
         );
       } else {
@@ -299,54 +306,21 @@ export class WorkerPool {
       resolveReady();
     }
 
-    const fail = (error: Error | undefined): void => {
-      const detail = error?.message ?? "no reason was given";
-      const message =
-        record.state === "starting"
-          ? `Worker ${String(index)} could not start: ${detail}. ${this.workerOrigin()}`
-          : `Worker ${String(index)} failed: ${detail}`;
-      this.quarantine(worker, new WorkerFailedError(message, error));
-    };
-
-    record.stopListening.push(
-      listenToWorker(worker, "message", (event) => {
-        const data = unwrapMessageEvent(event);
-        if (isWorkerLifecycleMessage(data)) {
-          if (data.type === WORKER_READY) {
-            if (record.state === "starting") {
-              record.state = "idle";
-              this.idleWorkers.push(worker);
-              record.resolveReady();
-            }
-            return;
-          }
-          if (data.type === WORKER_ERROR) {
-            fail(deserializeError(data.payload));
-            return;
-          }
-        }
-        for (const listener of this.messageListeners) {
-          listener(data, worker);
-        }
-      }),
-      listenToWorker(worker, "error", (event) => {
-        fail(errorFromEvent(event));
-      }),
-      listenToWorker(worker, "messageerror", () => {
-        fail(new Error("a message could not be deserialized"));
-      }),
-      listenToWorker(worker, "exit", (code) => {
-        if (record.state === "closing" || record.state === "closed") {
-          return;
-        }
-        fail(new Error(`it exited with code ${String(code)}`));
-      }),
-    );
-  }
-
-  private workerOrigin(): string {
-    const source = String(this.createWorkerFn).replaceAll(/\s+/g, " ");
-    return `Factory: ${source.length > 240 ? `${source.slice(0, 240)}…` : source}`;
+    attachWorkerListeners(record, {
+      index,
+      origin: () => formatWorkerOrigin(this.createWorkerFn),
+      onReady: (readyWorker) => {
+        record.state = "idle";
+        this.idleWorkers.push(readyWorker);
+        record.resolveReady();
+      },
+      onMessage: (data, fromWorker) => {
+        notifyMessageListeners(this.messageListeners, data, fromWorker);
+      },
+      onQuarantine: (failedWorker, error) => {
+        this.quarantine(failedWorker, error);
+      },
+    });
   }
 
   private throwIfUnavailable(): void {
@@ -378,10 +352,10 @@ export class WorkerPool {
       record.rejectReady(error);
     }
     this.rejectWaiters(error);
-    this.notifyFailure(worker, error);
-  }
-
-  private notifyFailure(worker: WorkerLike | undefined, error: Error): void {
+    if (this.runtimeState === "draining") {
+      this.resolveDrained?.();
+      this.resolveDrained = undefined;
+    }
     for (const listener of this.failureListeners) {
       listener(worker, error);
     }
@@ -427,13 +401,17 @@ export class WorkerPool {
         await raceWithTimeout(drained, timeout, () => closeError);
       } catch {
         this.rejectWaiters(closeError);
-        this.notifyFailure(undefined, closeError);
+        for (const listener of this.failureListeners) {
+          listener(undefined, closeError);
+        }
       }
     } else {
       this.runtimeState = "closing";
       this.rejectWaiters(closeError);
       if (this.failure === undefined) {
-        this.notifyFailure(undefined, closeError);
+        for (const listener of this.failureListeners) {
+          listener(undefined, closeError);
+        }
       }
     }
 
@@ -459,27 +437,9 @@ export class WorkerPool {
   }
 
   private async terminateAll(): Promise<void> {
-    this.terminateAllPromise ??= this.terminateEveryWorker();
+    this.terminateAllPromise ??= terminateEveryWorker(this.records).then(() => {
+      this.idleWorkers.length = 0;
+    });
     await this.terminateAllPromise;
-  }
-
-  private async terminateEveryWorker(): Promise<void> {
-    await Promise.allSettled(
-      this.records.map(async (record) => {
-        if (record.state === "closed") {
-          return;
-        }
-        record.state = "closing";
-        try {
-          await record.worker.terminate();
-        } finally {
-          for (const stop of record.stopListening.splice(0)) {
-            stop();
-          }
-          record.state = "closed";
-        }
-      }),
-    );
-    this.idleWorkers.length = 0;
   }
 }
