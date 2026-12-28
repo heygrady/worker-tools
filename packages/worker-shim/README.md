@@ -3,6 +3,12 @@
 Zero-dependency cross-platform interface contract and runtime shim for browser Web Workers and Node
 `worker_threads`, with dual `browser` and `node` entrypoints (`.`, `./browser`, `./node`).
 
+## Install
+
+```sh
+yarn add @heygrady/worker-shim
+```
+
 ## Exports
 
 - **Types:** `WorkerLike`, `WorkerContextLike`, `WorkerFactory`, `CreateWorkerOptions`,
