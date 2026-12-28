@@ -1,0 +1,61 @@
+name: Cache warm
+
+# CI runs on pull requests only, and a PR's Actions caches are visible to that PR and to `main`,
+# never to another PR. With nothing saved on `main`, every new PR installed from scratch. This job
+# installs on each push to `main` (a merged PR) so the caches ci.yml restores are saved under
+# `main`, where every later PR finds them. It runs no gate. Its cache steps must stay the same as
+# ci.yml's (same actions, same inputs), or the keys differ and nothing hits (toolchain skill,
+# references/ci.md, Caching).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}
+  UV_NO_SYNC: "1"
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: yarn
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          # Keep the downloaded wheels: the default prune drops them before the save, so every PR
+          # downloaded them again (tecmo-super-bowl, 2026-12-10).
+          prune-cache: false
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            node_modules
+            */*/node_modules
+            .yarn/install-state.gz
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', '.yarnrc.yml', 'yarn.lock') }}
+
+      - name: Private git access for uv
+        run: git config --global url."https://x-access-token:${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"
+        env:
+          VIBES_REPO_GIT_TOKEN: ${{ secrets.VIBES_REPO_GIT_TOKEN }}
+
+      - name: Install
+        run: |
+          yarn install --immutable
+          .github/scripts/uv-sync-ci.sh

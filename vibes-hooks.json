@@ -1,0 +1,13 @@
+{
+  "gates": [
+    {
+      "name": "check",
+      "command": "yarn check"
+    },
+    {
+      "name": "test",
+      "command": "yarn test"
+    }
+  ],
+  "commitMsg": true
+}

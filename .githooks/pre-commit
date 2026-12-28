@@ -1,0 +1,5 @@
+#!/bin/sh
+# vibes-hooks: fast and quiet; never blocks unless vibes-hooks.json says "block": true.
+# VIBES_HOOKS=off git commit ... skips it.
+[ "$VIBES_HOOKS" = "off" ] && exit 0
+exec yarn vibes-hooks pre-commit

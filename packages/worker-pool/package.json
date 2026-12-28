@@ -1,0 +1,19 @@
+{
+  "name": "@heygrady/worker-pool",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zero-dependency worker pool for browser Web Workers and Node worker_threads",
+  "type": "module",
+  "exports": {
+    ".": {
+      "browser": "./src/browser.ts",
+      "node": "./src/node.ts",
+      "default": "./src/index.ts"
+    },
+    "./browser": "./src/browser.ts",
+    "./node": "./src/node.ts"
+  },
+  "vibes": {
+    "kind": "ts"
+  }
+}

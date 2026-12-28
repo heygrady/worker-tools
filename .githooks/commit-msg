@@ -1,0 +1,5 @@
+#!/bin/sh
+# vibes-hooks: the commit-msg check vibes-hooks.json opts into; it blocks a bad message.
+# VIBES_HOOKS=off git commit ... skips it.
+[ "$VIBES_HOOKS" = "off" ] && exit 0
+exec yarn vibes-hooks commit-msg "$1"

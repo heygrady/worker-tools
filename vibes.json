@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/@heygrady/vibes-config/vibes.schema.json",
+  "kind": "library",
+  "visibility": "private",
+  "publish": {
+    "strategy": "tags",
+    "push": false,
+    "destinations": [
+      "tags"
+    ]
+  },
+  "environments": {
+    "local": {},
+    "ci": {
+      "runners": [
+        "hooks",
+        "github-actions"
+      ]
+    }
+  }
+}

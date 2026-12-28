@@ -1,0 +1,51 @@
+{
+  "name": "worker-tools",
+  "version": "0.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "board": "vibes-flow board",
+    "check": "yarn check:ts && yarn check:py && yarn check:rules && yarn check:packages",
+    "check:packages": "pkg-doctor",
+    "check:py": "uv run ruff check && uv run ruff format --check && uv run ty check",
+    "check:rules": "code-rules",
+    "check:ts": "vp check",
+    "fmt": "yarn fmt:ts && yarn fmt:py",
+    "fmt:check": "vp fmt --check && uv run ruff format --check",
+    "fmt:py": "uv run ruff check --fix && uv run ruff format",
+    "fmt:ts": "vp check --fix",
+    "lint": "yarn lint:ts && yarn lint:py",
+    "lint:py": "uv run ruff check",
+    "lint:ts": "vp lint",
+    "test": "yarn test:ts && yarn test:py",
+    "test:changed": "yarn test:ts --changed && yarn test:py:changed",
+    "test:py": "uv run pytest || test $? -eq 5",
+    "test:py:changed": "uv run test-impacted run",
+    "test:slow": "uv run pytest -m slow || test $? -eq 5",
+    "test:ts": "vp test",
+    "vibes:upgrade": "yarn repo-doctor up '@heygrady/*' && yarn repo-doctor pin --latest && yarn pkg-doctor skills && echo 'Moved as listed above. Now run, and fix what comes up: yarn repo-doctor check && yarn check && yarn test'"
+  },
+  "devDependencies": {
+    "@heygrady/code-rules": "^0.7.1",
+    "@heygrady/flow": "^0.27.14",
+    "@heygrady/git-hooks": "^0.14.1",
+    "@heygrady/pkg-doctor": "^0.21.13",
+    "@heygrady/publish": "^0.15.24",
+    "@heygrady/repo-doctor": "^0.35.1",
+    "@heygrady/test-live-data-vitest": "^0.2.0",
+    "@heygrady/vibes-config": "^0.7.0",
+    "@heygrady/vibes-repo-skills": "^0.32.4",
+    "@types/node": "^26",
+    "typescript": "~7.0.2",
+    "vite-plus": "catalog:"
+  },
+  "resolutions": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
+  },
+  "packageManager": "yarn@4.18.1"
+}

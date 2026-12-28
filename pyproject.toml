@@ -1,0 +1,59 @@
+[project]
+name = "worker-tools"
+version = "0.0.0"
+description = "Workspace root for the worker-tools monorepo"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = []
+
+[tool.uv.sources]
+# The Python tests a change reaches (`yarn test:py:changed`): vibes-repo's package, pinned to its tag.
+vibes-test-impacted = { git = "https://github.com/heygrady/vibes-repo.git", tag = "test-impacted@0.3.0", subdirectory = "packages/test-impacted" }
+vibes-test-live-data = { git = "https://github.com/heygrady/vibes-repo.git", tag = "test-live-data@0.4.2", subdirectory = "packages/test-live-data" }
+# Test temp folders (tmp_path, TMPDIR) live on a RAM disk: no SSD writes, no fake file system.
+vibes-test-ram-temp = { git = "https://github.com/heygrady/vibes-repo.git", tag = "test-ram-temp@0.1.1", subdirectory = "packages/test-ram-temp" }
+vibes-scheduler = { git = "https://github.com/heygrady/vibes-repo.git", tag = "scheduler@0.37.3", subdirectory = "packages/scheduler" }
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0.0",
+  "ruff>=0.16.0",
+  "ty>=0.0.75",
+  "vibes-test-impacted",
+  "vibes-test-live-data",
+  "vibes-test-ram-temp",
+  "vibes-scheduler",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [".archive", ".devnotes", ".local", ".yarn", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["apps", "packages", "tools"]
+addopts = ["--import-mode=importlib", "-m", "not slow"]
+# Files a test or module reads by path, which the import graph cannot see, go here as
+# "<file>=<test file>" (vibes-test-impacted docs/selection.md). None in this template.
+impacted_map = []
+# Live data a fast test must never read (vibes-test-live-data, and the Vitest guard reads the same
+# list): the archive link, local stores, the Hugging Face cache. A repo adds its own roots.
+live_data_roots = [".archive", ".local/store", "~/.cache/huggingface", "$HF_HOME"]
+markers = [
+  "slow: legacy; the slow tier is the skip tier: make it fast, a command, or delete it (test-doctor skill)",
+  "live_data: a slow-tier test that reads live data (vibes-test-live-data); virtually nothing qualifies",
+]
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.src]
+exclude = [".archive", ".devnotes", ".local", ".yarn", "node_modules"]

@@ -1,0 +1,36 @@
+{
+  "dependencies": {
+    "exceptions": [
+      {
+        "package": "@types/*",
+        "rule": "dependency-unused",
+        "reason": "type-only: the compiler loads it, nothing imports it"
+      },
+      {
+        "package": "typescript",
+        "rule": "dependency-unused",
+        "reason": "CLI-only: tsc, vp and the editors run it"
+      },
+      {
+        "package": "vite-plus",
+        "rule": "dependency-unused",
+        "reason": "CLI-only: vp runs from the scripts and the hooks"
+      },
+      {
+        "package": "@vitest/coverage-*",
+        "rule": "dependency-unused",
+        "reason": "plugin: the test config loads it by provider name"
+      },
+      {
+        "package": "pytest-*",
+        "rule": "dependency-unused",
+        "reason": "plugin: pytest loads its plugins through entry points"
+      },
+      {
+        "package": "uvicorn",
+        "rule": "dependency-unused",
+        "reason": "CLI-only: the ASGI server runs as a command (dev:py), not imported"
+      }
+    ]
+  }
+}

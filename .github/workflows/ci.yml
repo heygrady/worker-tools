@@ -1,0 +1,142 @@
+name: CI
+
+# The gate, on pull requests only (vibes-repo ADR 0004; toolchain skill, references/ci.md, Lean
+# CI): main takes changes only by a merged PR that passed it, so nothing runs again on main. Full
+# or light: light skips the tests when the PR changes only notes and docs, or when this code tree
+# already passed a full run on the PR. On a PR only the tests the change reaches run (TS and Python). Run by
+# hand (workflow_dispatch) for a full run of everything. This template has no release.yml: its
+# vibes.json publishes by tags only, no registry.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Yarn reads this for the @heygrady scope on npm.pkg.github.com. HEYGRADY_TOKEN is a classic
+  # token with read:packages only, so CI can install vibes-repo's private tools (gh-repo skill).
+  YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}
+  # The Python install may put CPU torch in place of a locked CUDA build (.github/scripts/uv-sync-ci.sh):
+  # `uv run` must not sync it back.
+  UV_NO_SYNC: "1"
+
+jobs:
+  check-test-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the base for the changed tests, and tags for the pending-versions summary
+
+      # Light when tests cannot tell this tree from one that passed: the code tree (the merge
+      # commit's tree without .devnotes/ but with .devnotes/tracks' names, docs/ and the root's
+      # *.md) is the base's, or it already passed a full run on this PR.
+      - name: Scope
+        id: scope
+        run: |
+          code_tree() {
+            git ls-tree -r "$1" | awk -F'\t' '$2 !~ /^(\.devnotes\/|docs\/|[^\/]+\.md$)/'
+            git ls-tree -r --name-only "$1" -- .devnotes/tracks
+          }
+          tree=$(code_tree HEAD | sha256sum | cut -c1-40)
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          mode=full
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$tree" = "$(code_tree HEAD^1 | sha256sum | cut -c1-40)" ]; then
+            mode=light; echo "light: only notes and docs changed"
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Code tree already passed
+        id: passed
+        if: steps.scope.outputs.mode == 'full' && github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-${{ steps.scope.outputs.tree }}
+          lookup-only: true
+
+      - name: Mode
+        id: mode
+        env:
+          MODE: ${{ steps.passed.outputs.cache-hit == 'true' && 'light' || steps.scope.outputs.mode }}
+        run: |
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "CI mode: $MODE" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: yarn
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          # Restore the cache cache-warm.yml saves on main; a PR's own copy only it could read.
+          prune-cache: false
+          save-cache: false
+
+      # The installed tree, so Yarn skips its link step. Safe when stale: `--immutable` still
+      # checks it against yarn.lock (toolchain skill, The CI contract, Caching).
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            node_modules
+            */*/node_modules
+            .yarn/install-state.gz
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', '.yarnrc.yml', 'yarn.lock') }}
+
+      # uv fetches vibes-test-impacted by git tag from the private vibes-repo: VIBES_REPO_GIT_TOKEN is
+      # a fine-grained token, Contents: read on it (gh-repo skill). A repo copied from this one sets
+      # the secret, or drops the Python changed-tests (the dependency, test:py:changed, this step).
+      - name: Private git access for uv
+        run: git config --global url."https://x-access-token:${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"
+        env:
+          VIBES_REPO_GIT_TOKEN: ${{ secrets.VIBES_REPO_GIT_TOKEN }}
+
+      - name: Install
+        run: |
+          yarn install --immutable
+          .github/scripts/uv-sync-ci.sh
+
+      # The CI contract (toolchain skill, references/commands.md): these lines, in this order.
+      - run: yarn fmt:check
+      - run: yarn lint
+      - run: yarn check
+      # On a PR, only the tests the change reaches, from the files changed since the base (HEAD^1 of the
+      # merge commit): vitest's module graph for TypeScript, vibes-test-impacted's import graph for
+      # Python; a lockfile, manifest or config change runs them all (vite.config.ts
+      # forceRerunTriggers; the Python tool's own rule). By hand: all. Tests and build wait for a full run.
+      - name: Test
+        if: steps.mode.outputs.mode == 'full'
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            yarn test:ts --changed HEAD^1
+            yarn test:py:changed --base HEAD^1
+          else
+            yarn test:ts
+            yarn test:py
+          fi
+      - if: steps.mode.outputs.mode == 'full'
+        run: yarn build
+
+      # What the next ceremony would version: the job summary shows it.
+      - name: Pending versions
+        run: yarn vibes-publish status --markdown >> "$GITHUB_STEP_SUMMARY"
+
+      # Remember that this code tree passed in full, so a later notes-only push on this PR runs
+      # light (a PR's caches are its own and main's).
+      - name: Record the code tree as passed
+        if: steps.mode.outputs.mode == 'full' && github.event_name == 'pull_request'
+        run: touch "$RUNNER_TEMP/passed"
+      - if: steps.mode.outputs.mode == 'full' && github.event_name == 'pull_request'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-${{ steps.scope.outputs.tree }}
